@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -22,7 +23,10 @@ export class TasksController {
   }
 
   @Get()
-  findAll() {
+  findAll(@Query('userId', ParseIntPipe) userId?: number) {
+    if (userId) {
+      return this.tasksService.findByUserId(userId);
+    }
     return this.tasksService.findAll();
   }
 
