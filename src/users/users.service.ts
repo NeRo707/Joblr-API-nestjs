@@ -1,6 +1,5 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
 
@@ -11,8 +10,18 @@ export class UsersService {
   // Get all users
   async findAll(): Promise<User[]> {
     return this.prisma.user.findMany({
-      include: {
-        tasks: true,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+        tasks: {
+          select: {
+            id: true,
+            title: true,
+            completed: true,
+          },
+        },
       },
     });
   }
@@ -21,8 +30,20 @@ export class UsersService {
   async findOne(id: number): Promise<User> {
     const user = await this.prisma.user.findUnique({
       where: { id },
-      include: {
-        tasks: true,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+        tasks: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            completed: true,
+            createdAt: true,
+          },
+        },
       },
     });
     if (!user) {
@@ -31,36 +52,21 @@ export class UsersService {
     return user;
   }
 
-  // Create new user
-  async create(createUserDto: CreateUserDto): Promise<User> {
-    try {
-      return await this.prisma.user.create({
-        data: createUserDto,
-      });
-    } catch (error) {
-      if (error.code === 'P2002') {
-        throw new ConflictException('Email already exists');
-      }
-      throw error;
-    }
-  }
-
-  // Update user
+  // Update user (name/email only)
   async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
     // Check if user exists
     await this.findOne(id);
     
-    try {
-      return await this.prisma.user.update({
-        where: { id },
-        data: updateUserDto,
-      });
-    } catch (error) {
-      if (error.code === 'P2002') {
-        throw new ConflictException('Email already exists');
-      }
-      throw error;
-    }
+    return await this.prisma.user.update({
+      where: { id },
+      data: updateUserDto,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+      },
+    });
   }
 
   // Delete user
@@ -68,6 +74,7 @@ export class UsersService {
     // Check if user exists
     await this.findOne(id);
     
+    // This will cascade delete all tasks and refresh tokens
     await this.prisma.user.delete({
       where: { id },
     });
