@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  HttpException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
@@ -50,33 +55,38 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
-    // Find user
-    const user = await this.prisma.user.findUnique({
-      where: { email: loginDto.email },
-    });
+    try {
+      // Find user
+      const user = await this.prisma.user.findUnique({
+        where: { email: loginDto.email },
+      });
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      if (!user) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+      // Verify password
+      const isPasswordValid = await bcrypt.compare(
+        loginDto.password,
+        user.password,
+      );
+
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // Generate tokens
+      const tokens = await this.generateTokens(user.id, user.email);
+      return {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        },
+        ...tokens,
+      };
+    } catch (error) {
+      throw new HttpException('Something went wrong', 401);
     }
-
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // Generate tokens
-    const tokens = await this.generateTokens(user.id, user.email);
-
-    return {
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-      },
-      ...tokens,
-    };
   }
 
   async refreshToken(refreshToken: string) {
@@ -134,7 +144,8 @@ export class AuthService {
     // Generate refresh token (7 days)
     const refreshToken = await this.jwtService.signAsync(payload, {
       expiresIn: '7d',
-      secret: process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-this',
+      secret:
+        process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-this',
     });
 
     // Store refresh token in database

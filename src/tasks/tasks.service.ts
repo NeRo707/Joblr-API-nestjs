@@ -42,21 +42,13 @@ export class TasksService {
   }
 
   // Create new task
-  async create(createTaskDto: CreateTaskDto): Promise<Task> {
-    // Check if user exists
-    const user = await this.prisma.user.findUnique({
-      where: { id: createTaskDto.userId },
-    });
-    if (!user) {
-      throw new NotFoundException(`User with ID ${createTaskDto.userId} not found`);
-    }
-
+  async create(createTaskDto: CreateTaskDto, userId: number): Promise<Task> {
     return this.prisma.task.create({
       data: {
         title: createTaskDto.title,
         description: createTaskDto.description || '',
         completed: false,
-        userId: createTaskDto.userId,
+        userId: userId,
       },
       include: {
         user: true,
@@ -68,7 +60,7 @@ export class TasksService {
   async update(id: number, updateTaskDto: UpdateTaskDto): Promise<Task> {
     // Check if task exists
     await this.findOne(id);
-    
+
     return this.prisma.task.update({
       where: { id },
       data: updateTaskDto,
@@ -82,7 +74,7 @@ export class TasksService {
   async remove(id: number): Promise<void> {
     // Check if task exists
     await this.findOne(id);
-    
+
     await this.prisma.task.delete({
       where: { id },
     });
