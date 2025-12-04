@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { PrismaService } from '../prisma/prisma.service';
 import { Task } from './entities/task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -6,44 +8,89 @@ import { UpdateTaskDto } from './dto/update-task.dto';
 
 @Injectable()
 export class TasksService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
+  ) {}
 
   // Get all tasks
   async findAll(): Promise<Task[]> {
-    return this.prisma.task.findMany({
+    const cacheKey = 'tasks:all';
+
+    // Try to get from cache
+    const cached = await this.cacheManager.get<Task[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    // If not in cache, get from database
+    const tasks = await this.prisma.task.findMany({
       include: {
         user: true,
       },
     });
+
+    // Store in cache (TTL: 5 minutes)
+    await this.cacheManager.set(cacheKey, tasks, 300000);
+
+    return tasks;
   }
 
   // Get one task by ID
   async findOne(id: number): Promise<Task> {
+    const cacheKey = `task:${id}`;
+
+    // Try to get from cache
+    const cached = await this.cacheManager.get<Task>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    // If not in cache, get from database
     const task = await this.prisma.task.findUnique({
       where: { id },
       include: {
         user: true,
       },
     });
+
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
+
+    // Store in cache (TTL: 5 minutes)
+    await this.cacheManager.set(cacheKey, task, 300000);
+
     return task;
   }
 
   // Get tasks by user ID
   async findByUserId(userId: number): Promise<Task[]> {
-    return this.prisma.task.findMany({
+    const cacheKey = `tasks:user:${userId}`;
+
+    // Try to get from cache
+    const cached = await this.cacheManager.get<Task[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    // If not in cache, get from database
+    const tasks = await this.prisma.task.findMany({
       where: { userId },
       include: {
         user: true,
       },
     });
+
+    // Store in cache (TTL: 5 minutes)
+    await this.cacheManager.set(cacheKey, tasks, 300000);
+
+    return tasks;
   }
 
   // Create new task
   async create(createTaskDto: CreateTaskDto, userId: number): Promise<Task> {
-    return this.prisma.task.create({
+    const task = await this.prisma.task.create({
       data: {
         title: createTaskDto.title,
         description: createTaskDto.description || '',
@@ -54,29 +101,87 @@ export class TasksService {
         user: true,
       },
     });
+
+    // Invalidate relevant caches
+    await this.invalidateTaskCaches(userId);
+
+    return task;
   }
 
   // Update task
   async update(id: number, updateTaskDto: UpdateTaskDto): Promise<Task> {
-    // Check if task exists
-    await this.findOne(id);
+    // Get task from database directly (not from cache) to ensure we have userId
+    const existingTask = await this.prisma.task.findUnique({
+      where: { id },
+      include: { user: true },
+    });
 
-    return this.prisma.task.update({
+    if (!existingTask) {
+      throw new NotFoundException(`Task with ID ${id} not found`);
+    }
+
+    const task = await this.prisma.task.update({
       where: { id },
       data: updateTaskDto,
       include: {
         user: true,
       },
     });
+
+    // Invalidate relevant caches
+    await this.invalidateTaskCaches(existingTask.userId, id);
+
+    return task;
   }
 
   // Delete task
   async remove(id: number): Promise<void> {
-    // Check if task exists
-    await this.findOne(id);
+    // Get task from database directly to get userId before deletion
+    const task = await this.prisma.task.findUnique({
+      where: { id },
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with ID ${id} not found`);
+    }
 
     await this.prisma.task.delete({
       where: { id },
     });
+
+    // Invalidate relevant caches
+    await this.invalidateTaskCaches(task.userId, id);
+  }
+
+  // Cache the task
+  async cacheTask(id: number) {
+    const task = await this.prisma.task.findUnique({
+      where: { id },
+      include: { user: true },
+    });
+
+    if (task) {
+      const cacheKey = `task:${id}`;
+      await this.cacheManager.set(cacheKey, task, 300000); // TTL: 5 minutes
+    }
+
+    return task;
+  }
+
+  // Helper method to invalidate caches
+  private async invalidateTaskCaches(
+    userId: number,
+    taskId?: number,
+  ): Promise<void> {
+    // Invalidate all tasks cache
+    await this.cacheManager.del('tasks:all');
+
+    // Invalidate user-specific tasks cache
+    await this.cacheManager.del(`tasks:user:${userId}`);
+
+    // Invalidate specific task cache if provided
+    if (taskId) {
+      await this.cacheManager.del(`task:${taskId}`);
+    }
   }
 }
