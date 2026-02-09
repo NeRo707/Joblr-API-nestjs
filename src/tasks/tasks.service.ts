@@ -8,6 +8,7 @@ import { UpdateTaskDto } from './dto/update-task.dto';
 
 @Injectable()
 export class TasksService {
+  private readonly userSelect = {select: { id: true, name: true, email: true }};
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
@@ -26,7 +27,7 @@ export class TasksService {
     // If not in cache, get from database
     const tasks = await this.prisma.task.findMany({
       include: {
-        user: true,
+        user: this.userSelect,
       },
     });
 
@@ -50,7 +51,7 @@ export class TasksService {
     const task = await this.prisma.task.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: this.userSelect,
       },
     });
 
@@ -78,7 +79,7 @@ export class TasksService {
     const tasks = await this.prisma.task.findMany({
       where: { userId },
       include: {
-        user: true,
+        user: this.userSelect,
       },
     });
 
@@ -98,7 +99,7 @@ export class TasksService {
         userId: userId,
       },
       include: {
-        user: true,
+        user: this.userSelect,
       },
     });
 
@@ -113,7 +114,6 @@ export class TasksService {
     // Get task from database directly (not from cache) to ensure we have userId
     const existingTask = await this.prisma.task.findUnique({
       where: { id },
-      include: { user: true },
     });
 
     if (!existingTask) {
@@ -124,7 +124,7 @@ export class TasksService {
       where: { id },
       data: updateTaskDto,
       include: {
-        user: true,
+        user: this.userSelect,
       },
     });
 
@@ -157,7 +157,9 @@ export class TasksService {
   async cacheTask(id: number) {
     const task = await this.prisma.task.findUnique({
       where: { id },
-      include: { user: true },
+      include: {
+        user: this.userSelect,
+      },
     });
 
     if (task) {
