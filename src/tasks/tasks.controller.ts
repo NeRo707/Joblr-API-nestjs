@@ -8,12 +8,12 @@ import {
   Delete,
   ParseIntPipe,
   UseGuards,
-  Request,
 } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { JwtGuard } from '../auth/jwt/jwt.guard';
+import { CurrentUser, JwtPayload } from '../auth/decorators/current-user.decorator';
 
 @Controller('tasks')
 @UseGuards(JwtGuard) // Protect all task endpoints
@@ -21,15 +21,14 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Post()
-  create(@Body() createTaskDto: CreateTaskDto, @Request() req) {
+  create(@Body() createTaskDto: CreateTaskDto, @CurrentUser('id') userId: number) {
     // Get userId from JWT token automatically
-    return this.tasksService.create(createTaskDto, req.user.id);
+    return this.tasksService.create(createTaskDto, userId);
   }
 
   @Get()
-  findAll(@Request() req) {
+  findAll(@CurrentUser('id') userId: number) {
     // Get userId from JWT token
-    const userId = req.user.id;
     return this.tasksService.findByUserId(userId);
   }
 
