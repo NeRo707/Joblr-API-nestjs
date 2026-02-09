@@ -8,7 +8,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     const adapter = new PrismaNeon({
       connectionString: process.env.DATABASE_URL!,
     });
-    super({ adapter });
+    super({
+      adapter,
+    });
   }
 
   async onModuleInit() {
