@@ -2,7 +2,6 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
-  HttpException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -55,38 +54,35 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
-    try {
-      // Find user
-      const user = await this.prisma.user.findUnique({
-        where: { email: loginDto.email },
-      });
+    // Find user
+    const user = await this.prisma.user.findUnique({
+      where: { email: loginDto.email },
+    });
 
-      if (!user) {
-        throw new UnauthorizedException('Invalid credentials');
-      }
-      // Verify password
-      const isPasswordValid = await bcrypt.compare(
-        loginDto.password,
-        user.password,
-      );
-
-      if (!isPasswordValid) {
-        throw new UnauthorizedException('Invalid credentials');
-      }
-
-      // Generate tokens
-      const tokens = await this.generateTokens(user.id, user.email);
-      return {
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        },
-        ...tokens,
-      };
-    } catch (error) {
-      throw new HttpException('Something went wrong', 401);
+    if (!user || !user.password) {
+      throw new UnauthorizedException('Invalid credentials');
     }
+
+    // Verify password
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      user.password,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Generate tokens
+    const tokens = await this.generateTokens(user.id, user.email);
+    return {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
+      ...tokens,
+    };
   }
 
   async refreshToken(refreshToken: string) {
