@@ -8,7 +8,9 @@ import { UpdateTaskDto } from '@/tasks/dto/update-task.dto';
 
 @Injectable()
 export class TasksService {
-  private readonly userSelect = {select: { id: true, name: true, email: true }};
+  private readonly userSelect = {
+    select: { id: true, name: true, email: true },
+  };
   constructor(
     private prisma: PrismaService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,

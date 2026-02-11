@@ -56,7 +56,7 @@ export class UsersService {
   async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
     // Check if user exists
     await this.findOne(id);
-    
+
     return await this.prisma.user.update({
       where: { id },
       data: updateUserDto,
@@ -73,7 +73,7 @@ export class UsersService {
   async remove(id: number): Promise<void> {
     // Check if user exists
     await this.findOne(id);
-    
+
     // This will cascade delete all tasks and refresh tokens
     await this.prisma.user.delete({
       where: { id },
