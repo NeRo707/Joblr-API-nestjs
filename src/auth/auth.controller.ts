@@ -1,9 +1,9 @@
 import { Body, Controller, Post, Get, UseGuards, Request } from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
-import { RefreshTokenDto } from './dto/refresh-token.dto';
-import { JwtGuard } from './jwt/jwt.guard';
+import { AuthService } from '@/auth/auth.service';
+import { RegisterDto } from '@/auth/dto/register.dto';
+import { LoginDto } from '@/auth/dto/login.dto';
+import { RefreshTokenDto } from '@/auth/dto/refresh-token.dto';
+import { JwtGuard } from '@/auth/jwt/jwt.guard';
 
 @Controller('auth')
 export class AuthController {

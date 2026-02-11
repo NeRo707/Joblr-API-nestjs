@@ -8,9 +8,9 @@ import {
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
-import { UsersService } from './users.service';
-import { UpdateUserDto } from './dto/update-user.dto';
-import { JwtGuard } from '../auth/jwt/jwt.guard';
+import { UsersService } from '@/users/users.service';
+import { UpdateUserDto } from '@/users/dto/update-user.dto';
+import { JwtGuard } from '@/auth/jwt/jwt.guard';
 
 @Controller('users')
 @UseGuards(JwtGuard) // Protect all user endpoints

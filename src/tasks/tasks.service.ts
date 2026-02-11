@@ -1,10 +1,10 @@
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
-import { PrismaService } from '../prisma/prisma.service';
-import { Task } from './entities/task.entity';
-import { CreateTaskDto } from './dto/create-task.dto';
-import { UpdateTaskDto } from './dto/update-task.dto';
+import { PrismaService } from '@/prisma/prisma.service';
+import { Task } from '@/tasks/entities/task.entity';
+import { CreateTaskDto } from '@/tasks/dto/create-task.dto';
+import { UpdateTaskDto } from '@/tasks/dto/update-task.dto';
 
 @Injectable()
 export class TasksService {
