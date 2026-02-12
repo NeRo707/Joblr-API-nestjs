@@ -8,6 +8,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { RegisterDto } from '@/auth/dto/register.dto';
 import { LoginDto } from '@/auth/dto/login.dto';
+import { Request, Response } from 'express';
 
 @Injectable()
 export class AuthService {
@@ -53,7 +54,7 @@ export class AuthService {
     };
   }
 
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto, res: Response) {
     // Find user
     const user = await this.prisma.user.findUnique({
       where: { email: loginDto.email },
@@ -75,18 +76,42 @@ export class AuthService {
 
     // Generate tokens
     const tokens = await this.generateTokens(user.id, user.email);
+
+    // Set cookies
+    // For cross-origin requests (frontend on different origin/port),
+    // cookies must be allowed by CORS and have appropriate SameSite/Secure flags.
+    // In prod we set `sameSite: 'none'` and `secure: true`.
+    // For local development we keep `secure` false.
+    res.cookie('accessToken', tokens.accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'prod',
+      sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'lax',
+      maxAge: 15 * 60 * 1000, // 15 minutes
+    });
+
+    res.cookie('refreshToken', tokens.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'prod',
+      sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
     return {
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
       },
-      ...tokens,
     };
   }
 
-  async refreshToken(refreshToken: string) {
-    // Verify refresh token exists in database
+  async refreshToken(res: Response) {
+    const refreshToken = res.req.cookies?.refreshToken;
+
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token not found');
+    }
+
     const storedToken = await this.prisma.refreshToken.findUnique({
       where: { token: refreshToken },
       include: { user: true },
@@ -96,36 +121,115 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    // Check if token is expired
     if (storedToken.expiresAt < new Date()) {
-      // Delete expired token
-      await this.prisma.refreshToken.delete({
-        where: { id: storedToken.id },
-      });
+      await this.prisma.refreshToken
+        .delete({
+          where: { id: storedToken.id },
+        })
+        .catch(() => {}); // Ignore if already deleted
       throw new UnauthorizedException('Refresh token expired');
     }
 
     // Generate new tokens
-    const tokens = await this.generateTokens(
-      storedToken.user.id,
-      storedToken.user.email,
+    const accessToken = this.jwtService.sign(
+      { sub: storedToken.user.id, email: storedToken.user.email },
+      { expiresIn: '15m' },
     );
 
-    // Delete old refresh token
-    await this.prisma.refreshToken.delete({
-      where: { id: storedToken.id },
+    const newRefreshToken = this.jwtService.sign(
+      { sub: storedToken.user.id, email: storedToken.user.email },
+      { expiresIn: '7d' },
+    );
+
+    try {
+      // Try to delete and create atomically
+      await this.prisma.$transaction([
+        this.prisma.refreshToken.delete({
+          where: { id: storedToken.id },
+        }),
+        this.prisma.refreshToken.create({
+          data: {
+            token: newRefreshToken,
+            userId: storedToken.user.id,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          },
+        }),
+      ]);
+    } catch (error) {
+      // If delete fails (already deleted by concurrent request),
+      // it means another request won the race
+      throw new UnauthorizedException('Token already refreshed', error);
+    }
+
+    // Set cookies
+    // Use sameSite behavior consistent with login above
+    res.cookie('accessToken', accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'prod',
+      sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'strict',
+      maxAge: 15 * 60 * 1000,
     });
 
-    return tokens;
+    res.cookie('refreshToken', newRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'prod',
+      sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return { message: 'Token refreshed successfully' };
   }
 
-  async logout(userId: number) {
-    // Delete all refresh tokens for user
+  async logout(req: Request, res: Response) {
+    const refreshToken = req.cookies?.refreshToken;
+
+    if (!refreshToken) {
+      throw new UnauthorizedException('Already logged out');
+    }
+
+    let userId: number;
+    try {
+      const payload = this.jwtService.verify(refreshToken, {
+        secret:
+          process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-this', // ✅ Use REFRESH secret!
+      });
+      userId = payload.sub;
+    } catch (error) {
+      // Clear cookies
+      res.clearCookie('accessToken', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'prod',
+        sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'lax',
+      });
+
+      res.clearCookie('refreshToken', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'prod',
+        sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'lax',
+      });
+
+      throw new UnauthorizedException('Invalid token', error);
+    }
+
+    // Delete all refresh tokens for this user
     await this.prisma.refreshToken.deleteMany({
       where: { userId },
     });
 
-    return { message: 'Logged out successfully' };
+    // Clear cookies
+    res.clearCookie('accessToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'prod',
+      sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'lax',
+    });
+
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'prod',
+      sameSite: process.env.NODE_ENV === 'prod' ? 'none' : 'lax',
+    });
+
+    return { message: 'Logged out successfully from all devices' };
   }
 
   private async generateTokens(userId: number, email: string) {
@@ -137,24 +241,39 @@ export class AuthService {
       secret: process.env.JWT_SECRET || 'your-secret-key-change-this',
     });
 
-    // Generate refresh token (7 days)
-    const refreshToken = await this.jwtService.signAsync(payload, {
-      expiresIn: '7d',
-      secret:
-        process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-this',
-    });
-
-    // Store refresh token in database
+    // Generate refresh token (7 days) and store it, retrying on rare collisions
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7); // 7 days from now
 
-    await this.prisma.refreshToken.create({
-      data: {
-        token: refreshToken,
-        userId,
-        expiresAt,
-      },
-    });
+    let refreshToken: string;
+    const maxRetries = 5;
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      refreshToken = await this.jwtService.signAsync(payload, {
+        expiresIn: '7d',
+        secret:
+          process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-this',
+      });
+
+      try {
+        await this.prisma.refreshToken.create({
+          data: {
+            token: refreshToken,
+            userId,
+            expiresAt,
+          },
+        });
+        // success
+        break;
+      } catch (e: any) {
+        // If token collision (rare), retry signing to get a new token
+        if (e?.code === 'P2002') {
+          if (attempt === maxRetries - 1) throw e;
+          // try again
+          continue;
+        }
+        throw e;
+      }
+    }
 
     return {
       accessToken,
