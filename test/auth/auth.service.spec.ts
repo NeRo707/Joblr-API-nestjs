@@ -48,10 +48,12 @@ describe('AuthService', () => {
     mockPrisma.user.findUnique.mockResolvedValue({ id: 1, email: 'a@b' });
 
     await expect(
-      service.register(
-        { name: 'x', email: 'a@b', password: 'p' },
-        { cookie: () => {} },
-      ),
+      service.register({ name: 'x', email: 'a@b', password: 'p' }, {
+        cookie: jest.fn().mockReturnThis(),
+        status: jest.fn().mockReturnThis(),
+        send: jest.fn().mockReturnThis(),
+        json: jest.fn().mockReturnThis(),
+      } as any),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
