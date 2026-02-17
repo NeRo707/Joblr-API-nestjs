@@ -39,8 +39,9 @@ export class UsersController {
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    this.usersService.remove(id);
+  @Roles('ADMIN') // Only admins can delete users
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    await this.usersService.remove(id);
     return { message: `User ${id} deleted successfully` };
   }
 }

@@ -82,7 +82,8 @@ export class UsersService {
   // Delete user
   async remove(id: number): Promise<void> {
     // Check if user exists
-    await this.findOne(id);
+    if (!(await this.findOne(id)))
+      throw new NotFoundException(`User with ID ${id} not found`);
 
     // This will cascade delete all tasks and refresh tokens
     await this.prisma.user.delete({
