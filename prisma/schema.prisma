@@ -9,6 +9,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
 model Task {
   id          Int      @id @default(autoincrement())
   userId      Int
@@ -21,6 +26,7 @@ model Task {
 
 model User {
   id            Int            @id @default(autoincrement())
+  role          Role           @default(USER)
   name          String
   email         String         @unique
   password      String

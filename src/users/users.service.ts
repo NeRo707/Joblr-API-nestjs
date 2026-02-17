@@ -1,20 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
-import { User } from '@/users/entities/user.entity';
+import { User } from '@prisma/client';
 
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
   // Get all users
-  async findAll(): Promise<User[]> {
+  async findAll(): Promise<Omit<User, 'password'>[]> {
     return this.prisma.user.findMany({
       select: {
         id: true,
         name: true,
         email: true,
+        role: true,
         createdAt: true,
+        updatedAt: true,
         tasks: {
           select: {
             id: true,
@@ -23,18 +25,21 @@ export class UsersService {
           },
         },
       },
+      where: { role: 'USER' }, // Only return regular users, not admins
     });
   }
 
   // Get one user by ID
-  async findOne(id: number): Promise<User> {
+  async findOne(id: number): Promise<Omit<User, 'password'>> {
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: {
         id: true,
         name: true,
         email: true,
+        role: true,
         createdAt: true,
+        updatedAt: true,
         tasks: {
           select: {
             id: true,
@@ -53,7 +58,10 @@ export class UsersService {
   }
 
   // Update user (name/email only)
-  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
+  async update(
+    id: number,
+    updateUserDto: UpdateUserDto,
+  ): Promise<Omit<User, 'password'>> {
     // Check if user exists
     await this.findOne(id);
 
@@ -64,7 +72,9 @@ export class UsersService {
         id: true,
         name: true,
         email: true,
+        role: true,
         createdAt: true,
+        updatedAt: true,
       },
     });
   }

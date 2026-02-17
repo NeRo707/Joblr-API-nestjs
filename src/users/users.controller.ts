@@ -11,13 +11,16 @@ import {
 import { UsersService } from '@/users/users.service';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
 import { JwtGuard } from '@/auth/jwt/jwt.guard';
+import { Roles } from '@/auth/decorators/roles.decorator';
+import { RolesGuard } from '@/auth/guards/roles.guard';
 
 @Controller('users')
-@UseGuards(JwtGuard) // Protect all user endpoints
+@UseGuards(JwtGuard, RolesGuard) // Protect all user endpoints
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
+  @Roles('ADMIN')
   findAll() {
     return this.usersService.findAll();
   }
