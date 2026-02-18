@@ -7,6 +7,7 @@ import {
   Delete,
   ParseIntPipe,
   UseGuards,
+  Post,
 } from '@nestjs/common';
 import { UsersService } from '@/users/users.service';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
@@ -31,9 +32,26 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
+  @Post()
+  @Roles('ADMIN')
+  create(@Body() createUserDto: UpdateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
   @Patch('profile')
   async update(
     @CurrentUser('id') id: number,
+    @Body() updateUserDto: UpdateUserDto,
+  ) {
+    const updated = await this.usersService.update(id, updateUserDto);
+    return updated;
+  }
+
+  // Admin: update any user by ID
+  @Patch(':id')
+  @Roles('ADMIN')
+  async updateById(
+    @Param('id', ParseIntPipe) id: number,
     @Body() updateUserDto: UpdateUserDto,
   ) {
     const updated = await this.usersService.update(id, updateUserDto);

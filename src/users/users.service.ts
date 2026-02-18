@@ -57,6 +57,36 @@ export class UsersService {
     return user;
   }
 
+  async create(createUserDto: UpdateUserDto): Promise<User> {
+    //check if email already exists
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: createUserDto.email },
+    });
+    if (existingUser) {
+      throw new NotFoundException(
+        `Email ${createUserDto.email} is already taken`,
+      );
+    }
+
+    const newUser = await this.prisma.user.create({
+      data: {
+        name: createUserDto.name,
+        email: createUserDto.email,
+        password: createUserDto.password,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        password: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    return newUser;
+  }
+
   // Update user (name/email only)
   async update(
     id: number,
