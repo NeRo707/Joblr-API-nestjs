@@ -63,7 +63,20 @@ export class UsersService {
     updateUserDto: UpdateUserDto,
   ): Promise<Omit<User, 'password'>> {
     // Check if user exists
-    await this.findOne(id);
+    if (!(await this.findOne(id)))
+      throw new NotFoundException(`User with ID ${id} not found`);
+
+    if (updateUserDto.email) {
+      // Check if email is taken by another user
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: updateUserDto.email },
+      });
+      if (existingUser && existingUser.id !== id) {
+        throw new NotFoundException(
+          `Email ${updateUserDto.email} is already taken`,
+        );
+      }
+    }
 
     return await this.prisma.user.update({
       where: { id },

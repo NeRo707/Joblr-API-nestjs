@@ -13,6 +13,7 @@ import { UpdateUserDto } from '@/users/dto/update-user.dto';
 import { JwtGuard } from '@/auth/jwt/jwt.guard';
 import { Roles } from '@/auth/decorators/roles.decorator';
 import { RolesGuard } from '@/auth/guards/roles.guard';
+import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 
 @Controller('users')
 @UseGuards(JwtGuard, RolesGuard) // Protect all user endpoints
@@ -25,17 +26,18 @@ export class UsersController {
     return this.usersService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  @Get('profile')
+  findOne(@CurrentUser('id') id: number) {
     return this.usersService.findOne(id);
   }
 
-  @Patch(':id')
-  update(
-    @Param('id', ParseIntPipe) id: number,
+  @Patch('profile')
+  async update(
+    @CurrentUser('id') id: number,
     @Body() updateUserDto: UpdateUserDto,
   ) {
-    return this.usersService.update(id, updateUserDto);
+    const updated = await this.usersService.update(id, updateUserDto);
+    return updated;
   }
 
   @Delete(':id')
