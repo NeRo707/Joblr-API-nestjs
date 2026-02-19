@@ -62,7 +62,7 @@ export class JobsService {
     const totalPages = Math.ceil(total / limit) || 1;
 
     return {
-      data: jobs,
+      jobs,
       meta: { total, page, limit, totalPages },
     };
   }
@@ -77,7 +77,7 @@ export class JobsService {
       },
     });
     if (!job) throw new NotFoundException('Job not found');
-    return { data: job };
+    return { job };
   }
 
   async create(userId: number, dto: CreateJobDto) {
@@ -99,7 +99,7 @@ export class JobsService {
       include: { company: { select: { id: true, name: true } } },
     });
 
-    return { data: job, message: 'Job created' };
+    return { job, message: 'Job created' };
   }
 
   async update(id: number, userId: number, dto: UpdateJobDto) {
@@ -112,7 +112,7 @@ export class JobsService {
       throw new ForbiddenException('Not owner');
 
     const updated = await this.prisma.job.update({ where: { id }, data: dto });
-    return { data: updated, message: 'Job updated' };
+    return { updated, message: 'Job updated' };
   }
 
   async close(id: number, userId: number) {
@@ -129,7 +129,7 @@ export class JobsService {
       where: { id },
       data: { closed: true },
     });
-    return { data: updated, message: 'Job closed' };
+    return { updated, message: 'Job closed' };
   }
 
   async remove(id: number, userId: number) {
@@ -147,13 +147,13 @@ export class JobsService {
 
   async findByCompanyOwner(userId: number) {
     const company = await this.prisma.company.findUnique({ where: { userId } });
-    if (!company) return { data: [] };
+    if (!company) return [];
 
     const jobs = await this.prisma.job.findMany({
       where: { companyId: company.id },
       orderBy: { createdAt: 'desc' },
     });
 
-    return { data: jobs };
+    return { jobs };
   }
 }

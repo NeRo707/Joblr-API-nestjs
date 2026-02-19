@@ -34,7 +34,7 @@ export class ApplicationsService {
       include: { job: { select: { id: true, title: true } } },
     });
 
-    return { data: application, message: 'Application submitted' };
+    return { application, message: 'Application submitted' };
   }
 
   async findMine(userId: number) {
@@ -46,7 +46,7 @@ export class ApplicationsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return { data: apps };
+    return { apps };
   }
 
   async findByJob(jobId: number, userId: number) {
@@ -66,7 +66,7 @@ export class ApplicationsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return { data: apps };
+    return { apps };
   }
 
   async updateStatus(id: number, userId: number, dto: UpdateStatusDto) {
@@ -82,6 +82,6 @@ export class ApplicationsService {
       where: { id },
       data: { status: dto.status },
     });
-    return { data: updated, message: 'Application status updated' };
+    return { updated, message: 'Application status updated' };
   }
 }

@@ -57,7 +57,7 @@ export class UsersController {
     @Body() updateProfileDto: UpdateProfileDto,
   ) {
     const updated = await this.usersService.updateProfile(id, updateProfileDto);
-    return { data: updated, message: 'Profile updated' };
+    return { updated, message: 'Profile updated' };
   }
 
   @Delete('me')
