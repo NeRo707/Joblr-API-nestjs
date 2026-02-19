@@ -9,15 +9,20 @@ import { AuthGuard } from '@nestjs/passport';
 export class JwtGuard extends AuthGuard('jwt') {
   canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest();
-    const accessToken = request.cookies?.accessToken;
+    // Prefer Authorization header, fallback to accessToken cookie
+    const header = request.headers?.authorization;
+    const cookieToken = request.cookies?.accessToken;
 
-    if (!accessToken) {
-      throw new UnauthorizedException('Not logged in');
+    if (header && typeof header === 'string' && header.startsWith('Bearer ')) {
+      // header already set, allow
+      return super.canActivate(context);
     }
 
-    // Add token to header so passport-jwt can process it
-    request.headers.authorization = `Bearer ${accessToken}`;
+    if (cookieToken) {
+      request.headers.authorization = `Bearer ${cookieToken}`;
+      return super.canActivate(context);
+    }
 
-    return super.canActivate(context);
+    throw new UnauthorizedException('Not logged in');
   }
 }

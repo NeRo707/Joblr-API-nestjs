@@ -9,6 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { RegisterDto } from '@/auth/dto/register.dto';
 import { LoginDto } from '@/auth/dto/login.dto';
 import { Request, Response } from 'express';
+import { Role } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -30,13 +31,17 @@ export class AuthService {
     // Hash password
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
-    // Create user
+    // Create user with provided role
+    const createData: RegisterDto = {
+      name: registerDto.name,
+      email: registerDto.email,
+      password: hashedPassword,
+    };
+
+    if (registerDto.role) createData.role = registerDto.role;
+
     const user = await this.prisma.user.create({
-      data: {
-        name: registerDto.name,
-        email: registerDto.email,
-        password: hashedPassword,
-      },
+      data: createData,
       select: {
         id: true,
         name: true,
@@ -45,6 +50,32 @@ export class AuthService {
         createdAt: true,
       },
     });
+
+    // If user is candidate, create an empty Profile
+    if (user.role === Role.CANDIDATE) {
+      await this.prisma.profile
+        .create({
+          data: {
+            userId: user.id,
+            bio: '',
+            skills: [],
+          },
+        })
+        .catch(() => {});
+    }
+
+    // If user is employer, create an empty Company with placeholder name
+    if (user.role === Role.EMPLOYER) {
+      await this.prisma.company
+        .create({
+          data: {
+            userId: user.id,
+            name: `${user.name}'s Company`,
+            description: '',
+          },
+        })
+        .catch(() => {});
+    }
 
     // Generate tokens
     const tokens = await this.generateTokens(user.id, user.email);
@@ -91,11 +122,6 @@ export class AuthService {
     // Generate tokens
     const tokens = await this.generateTokens(user.id, user.email);
 
-    // Set cookies
-    // For cross-origin requests (frontend on different origin/port),
-    // cookies must be allowed by CORS and have appropriate SameSite/Secure flags.
-    // In prod we set `sameSite: 'none'` and `secure: true`.
-    // For local development we keep `secure` false.
     res.cookie('accessToken', tokens.accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'prod',
