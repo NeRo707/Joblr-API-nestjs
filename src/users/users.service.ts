@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { User } from '@prisma/client';
 
 @Injectable()
@@ -17,15 +21,25 @@ export class UsersService {
         role: true,
         createdAt: true,
         updatedAt: true,
-        tasks: {
+        profile: {
           select: {
             id: true,
-            title: true,
-            completed: true,
+            bio: true,
+            resumeUrl: true,
+            location: true,
+            skills: true,
+          },
+        },
+        company: {
+          select: {
+            id: true,
+            name: true,
+            website: true,
+            location: true,
           },
         },
       },
-      where: { role: 'USER' }, // Only return regular users, not admins
+      where: { role: 'CANDIDATE' }, // Only return candidate users
     });
   }
 
@@ -40,13 +54,27 @@ export class UsersService {
         role: true,
         createdAt: true,
         updatedAt: true,
-        tasks: {
+        profile: {
           select: {
             id: true,
-            title: true,
-            description: true,
-            completed: true,
+            bio: true,
+            resumeUrl: true,
+            location: true,
+            skills: true,
             createdAt: true,
+            updatedAt: true,
+          },
+        },
+        company: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            website: true,
+            location: true,
+            logoUrl: true,
+            createdAt: true,
+            updatedAt: true,
           },
         },
       },
@@ -63,7 +91,7 @@ export class UsersService {
       where: { email: createUserDto.email },
     });
     if (existingUser) {
-      throw new NotFoundException(
+      throw new ConflictException(
         `Email ${createUserDto.email} is already taken`,
       );
     }
@@ -122,13 +150,39 @@ export class UsersService {
     });
   }
 
+  // Update or create candidate profile
+  async updateProfile(userId: number, dto: any) {
+    // Ensure user exists
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException(`User with ID ${userId} not found`);
+
+    const profile = await this.prisma.profile.upsert({
+      where: { userId },
+      create: {
+        userId,
+        bio: dto.bio || '',
+        resumeUrl: dto.resumeUrl,
+        location: dto.location,
+        skills: dto.skills || [],
+      },
+      update: {
+        bio: dto.bio ?? undefined,
+        resumeUrl: dto.resumeUrl ?? undefined,
+        location: dto.location ?? undefined,
+        skills: dto.skills ?? undefined,
+      },
+    });
+
+    return profile;
+  }
+
   // Delete user
   async remove(id: number): Promise<void> {
     // Check if user exists
     if (!(await this.findOne(id)))
       throw new NotFoundException(`User with ID ${id} not found`);
 
-    // This will cascade delete all tasks and refresh tokens
+    // This will cascade delete related records (profile/company/applications/refresh tokens)
     await this.prisma.user.delete({
       where: { id },
     });

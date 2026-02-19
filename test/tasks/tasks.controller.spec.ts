@@ -1,5 +1,5 @@
-import { TasksController } from '@/tasks/tasks.controller';
-import { TasksService } from '@/tasks/tasks.service';
+import { TasksController } from '@/jobs/tasks.controller';
+import { TasksService } from '@/jobs/tasks.service';
 import { Test, TestingModule } from '@nestjs/testing';
 
 describe('TasksController', () => {
