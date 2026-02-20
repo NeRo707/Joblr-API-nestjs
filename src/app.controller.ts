@@ -9,4 +9,10 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  @Get('stats')
+  async getStats() {
+    const res = await this.appService.getStats();
+    return res;
+  }
 }
