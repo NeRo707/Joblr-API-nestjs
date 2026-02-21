@@ -42,6 +42,11 @@ export class JobsController {
     return res;
   }
 
+  @Get('tags')
+  async getTags() {
+    return this.jobsService.getAvailableTags();
+  }
+
   @Get('mine')
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(Role.EMPLOYER)

@@ -67,6 +67,16 @@ export class JobsService {
     };
   }
 
+  async getAvailableTags() {
+    const tags = await this.prisma.job.findMany({
+      where: { closed: false },
+      select: { tags: true },
+    });
+    const uniqueTags = new Set<string>();
+    tags.forEach((job) => job.tags.forEach((tag) => uniqueTags.add(tag)));
+    return Array.from(uniqueTags);
+  }
+
   async findOne(id: number) {
     const job = await this.prisma.job.findUnique({
       where: { id },
