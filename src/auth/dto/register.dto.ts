@@ -1,4 +1,13 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  MinLength,
+  IsEnum,
+  IsOptional,
+  IsIn,
+} from 'class-validator';
+import { Role } from '@prisma/client';
 
 export class RegisterDto {
   @IsString()
@@ -13,4 +22,9 @@ export class RegisterDto {
   @IsNotEmpty()
   @MinLength(3)
   password: string;
+
+  @IsEnum(Role)
+  @IsIn([Role.CANDIDATE, Role.EMPLOYER])
+  @IsOptional()
+  role?: Role;
 }

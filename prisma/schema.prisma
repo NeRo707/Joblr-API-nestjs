@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,25 +6,100 @@ datasource db {
   provider = "postgresql"
 }
 
-model Task {
-  id          Int      @id @default(autoincrement())
-  userId      Int
-  user        User     @relation("UserTasks", fields: [userId], references: [id], onDelete: Cascade)
-  title       String
-  description String   @default("")
-  completed   Boolean  @default(false)
-  createdAt   DateTime @default(now())
+enum Role {
+  CANDIDATE
+  EMPLOYER
+  ADMIN
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  REMOTE
+}
+
+enum ApplicationStatus {
+  PENDING
+  REVIEWED
+  INTERVIEW
+  REJECTED
+  ACCEPTED
 }
 
 model User {
-  id            Int            @id @default(autoincrement())
-  name          String
-  email         String         @unique
-  password      String
-  tasks         Task[]         @relation("UserTasks")
+  id           Int           @id @default(autoincrement())
+  role         Role          @default(CANDIDATE)
+  name         String
+  email        String        @unique
+  password     String
+  // Employer-only
+  company      Company?
+  // Candidate-only
+  profile      Profile?
+  applications Application[]
   refreshTokens RefreshToken[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+// Employer's company profile
+model Company {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String   @default("")
+  website     String?
+  location    String?
+  logoUrl     String?
+  jobs        Job[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Candidate profile
+model Profile {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio       String   @default("")
+  resumeUrl String?
+  location  String?
+  skills    String[] // e.g. ["React", "TypeScript"]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Job {
+  id           Int           @id @default(autoincrement())
+  companyId    Int
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title        String
+  description  String        @default("")
+  location     String?
+  type         JobType       @default(FULL_TIME)
+  salary       String?       // e.g. "$100k - $130k"
+  tags         String[]      // e.g. ["React", "Node.js"]
+  closed       Boolean       @default(false)
+  applications Application[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Application {
+  id        Int               @id @default(autoincrement())
+  jobId     Int
+  job       Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    ApplicationStatus @default(PENDING)
+  coverNote String            @default("")
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([jobId, userId]) // one application per job per user
 }
 
 model RefreshToken {
