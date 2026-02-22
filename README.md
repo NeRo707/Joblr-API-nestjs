@@ -1,85 +1,96 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Jobblr-API (NestJS)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Simple NestJS backend for a jobs & applications fullstack project.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Quick Start
 
-## Description
+Prerequisites: Node.js (16+), pnpm, and a PostgreSQL database (optional — used by Prisma).
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+1. Install dependencies
 
-## Project setup
-
-```bash
-$ pnpm install
+```
+pnpm install
 ```
 
-## Compile and run the project
+2. Copy env example and set values
 
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+```
+cp .env.example .env
+# then edit .env
 ```
 
-## Run tests
+3. Run database migrations (if using Prisma)
 
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+```
+pnpm --filter nestapp prisma migrate deploy
 ```
 
-## Resources
+4. Start in development
 
-Check out a few resources that may come in handy when working with NestJS:
+```
+pnpm --filter nestapp dev
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Useful Scripts
 
-## Support
+- `dev` — run the app in development (watch mode)
+- `start` — start the app
+- `build` — compile TypeScript to JS
+- `prisma` — use Prisma CLI for migrations/seed (workspace-filter may be required)
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Run scripts from the workspace root using `pnpm --filter nestapp <script>` or `cd nestapp && pnpm <script>`.
 
-## Stay in touch
+## Project Structure (high level)
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+- `src/` — application source code (modules: auth, users, jobs, companies, applications)
+- `prisma/` — Prisma schema, seeds, migrations
+- `test/` — unit and e2e tests
 
-## License
+## Notes
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Authentication uses JWT guards and role-based access control.
+- API controllers are in `src/` (see `jobs`, `users`, `applications`, `companies`).
+
+## API Routes (summary)
+
+Note: protected routes require a valid JWT and, in some cases, specific roles (ADMIN, EMPLOYER, CANDIDATE).
+
+- Auth (`/auth`)
+	- POST /auth/register — register user
+	- POST /auth/login — login (sets cookie)
+	- POST /auth/refresh — refresh access token
+	- POST /auth/logout — logout (protected)
+	- GET /auth/profile — get current user (protected)
+
+- Users (`/users`)
+	- GET /users — list users (ADMIN)
+	- GET /users/me — get current user
+	- POST /users — create user (ADMIN)
+	- PATCH /users/me — update own user
+	- PATCH /users/me/profile — update profile (CANDIDATE)
+	- DELETE /users/me — delete own account
+	- PATCH /users/:id — update any user (ADMIN)
+	- DELETE /users/:id — delete user (ADMIN)
+
+- Companies (`/companies`)
+	- POST /companies — create company (EMPLOYER)
+	- GET /companies/:id — get company
+	- PATCH /companies/:id — update company (EMPLOYER)
+	- DELETE /companies/:id — delete company (EMPLOYER)
+
+- Jobs (`/jobs`)
+	- GET /jobs — list jobs (supports `type`, `tags`, `location`, `search`, `page`, `limit`)
+	- GET /jobs/tags — list available tags
+	- GET /jobs/mine — list jobs for current employer (EMPLOYER)
+	- GET /jobs/:id — get job by id
+	- POST /jobs — create job (EMPLOYER)
+	- PATCH /jobs/:id — update job (EMPLOYER)
+	- PATCH /jobs/:id/close — close job (EMPLOYER)
+	- DELETE /jobs/:id — delete job (EMPLOYER)
+
+- Applications (no controller prefix)
+	- POST /jobs/:id/apply — apply to a job (CANDIDATE)
+	- GET /applications/me — list own applications (CANDIDATE)
+	- GET /jobs/:id/applications — list applications for a job (EMPLOYER)
+	- PATCH /applications/:id/status — update application status (EMPLOYER)
+
