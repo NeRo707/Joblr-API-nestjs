@@ -40,7 +40,7 @@ pnpm --filter nestapp dev
 
 Run scripts from the workspace root using `pnpm --filter nestapp <script>` or `cd nestapp && pnpm <script>`.
 
-## Project Structure (high level)
+## Project Structure
 
 - `src/` — application source code (modules: auth, users, jobs, companies, applications)
 - `prisma/` — Prisma schema, seeds, migrations
@@ -51,7 +51,7 @@ Run scripts from the workspace root using `pnpm --filter nestapp <script>` or `c
 - Authentication uses JWT guards and role-based access control.
 - API controllers are in `src/` (see `jobs`, `users`, `applications`, `companies`).
 
-## API Routes (summary)
+## API Routes
 
 Note: protected routes require a valid JWT and, in some cases, specific roles (ADMIN, EMPLOYER, CANDIDATE).
 
