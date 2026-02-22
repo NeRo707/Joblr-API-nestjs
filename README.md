@@ -4,7 +4,7 @@ Simple NestJS backend for a jobs & applications fullstack project.
 
 ## Quick Start
 
-Prerequisites: Node.js (16+), pnpm, and a PostgreSQL database (optional — used by Prisma).
+Prerequisites: Node.js (16+), pnpm, and a PostgreSQL database
 
 1. Install dependencies
 
@@ -56,41 +56,41 @@ Run scripts from the workspace root using `pnpm --filter nestapp <script>` or `c
 Note: protected routes require a valid JWT and, in some cases, specific roles (ADMIN, EMPLOYER, CANDIDATE).
 
 - Auth (`/auth`)
-	- POST /auth/register — register user
-	- POST /auth/login — login (sets cookie)
-	- POST /auth/refresh — refresh access token
-	- POST /auth/logout — logout (protected)
-	- GET /auth/profile — get current user (protected)
+	- `POST /auth/register` — register user
+	- `POST /auth/login` — login (sets cookie)
+	- `POST /auth/refresh` — refresh access token
+	- `POST /auth/logout` — logout (protected)
+	- `GET /auth/profile` — get current user (protected)
 
 - Users (`/users`)
-	- GET /users — list users (ADMIN)
-	- GET /users/me — get current user
-	- POST /users — create user (ADMIN)
-	- PATCH /users/me — update own user
-	- PATCH /users/me/profile — update profile (CANDIDATE)
-	- DELETE /users/me — delete own account
-	- PATCH /users/:id — update any user (ADMIN)
-	- DELETE /users/:id — delete user (ADMIN)
+	- `GET /users` — list users (ADMIN)
+	- `GET /users/me` — get current user
+	- `POST /users` — create user (ADMIN)
+	- `PATCH /users/me` — update own user
+	- `PATCH /users/me/profile` — update profile (CANDIDATE)
+	- `DELETE /users/me` — delete own account
+	- `PATCH /users/:id` — update any user (ADMIN)
+	- `DELETE /users/:id` — delete user (ADMIN)
 
 - Companies (`/companies`)
-	- POST /companies — create company (EMPLOYER)
-	- GET /companies/:id — get company
-	- PATCH /companies/:id — update company (EMPLOYER)
-	- DELETE /companies/:id — delete company (EMPLOYER)
+	- `POST /companies` — create company (EMPLOYER)
+	- `GET /companies/:id` — get company
+	- `PATCH /companies/:id` — update company (EMPLOYER)
+	- `DELETE /companies/:id` — delete company (EMPLOYER)
 
 - Jobs (`/jobs`)
-	- GET /jobs — list jobs (supports `type`, `tags`, `location`, `search`, `page`, `limit`)
-	- GET /jobs/tags — list available tags
-	- GET /jobs/mine — list jobs for current employer (EMPLOYER)
-	- GET /jobs/:id — get job by id
-	- POST /jobs — create job (EMPLOYER)
-	- PATCH /jobs/:id — update job (EMPLOYER)
-	- PATCH /jobs/:id/close — close job (EMPLOYER)
-	- DELETE /jobs/:id — delete job (EMPLOYER)
+	- `GET /jobs` — list jobs (supports `type`, `tags`, `location`, `search`, `page`, `limit`)
+	- `GET /jobs/tags` — list available tags
+	- `GET /jobs/mine` — list jobs for current employer (EMPLOYER)
+	- `GET /jobs/:id` — get job by id
+	- `POST /jobs` — create job (EMPLOYER)
+	- `PATCH /jobs/:id` — update job (EMPLOYER)
+	- `PATCH /jobs/:id/close` — close job (EMPLOYER)
+	- `DELETE /jobs/:id` — delete job (EMPLOYER)
 
 - Applications (no controller prefix)
-	- POST /jobs/:id/apply — apply to a job (CANDIDATE)
-	- GET /applications/me — list own applications (CANDIDATE)
-	- GET /jobs/:id/applications — list applications for a job (EMPLOYER)
-	- PATCH /applications/:id/status — update application status (EMPLOYER)
+	- `POST /jobs/:id/apply` — apply to a job (CANDIDATE)
+	- `GET /applications/me` — list own applications (CANDIDATE)
+	- `GET /jobs/:id/applications` — list applications for a job (EMPLOYER)
+	- `PATCH /applications/:id/status` — update application status (EMPLOYER)
 
